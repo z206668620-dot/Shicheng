@@ -1,0 +1,316 @@
+import React, { useState, useEffect, useRef } from 'react';
+
+// --- 模拟数据 ---
+const PROJECTS = [
+  {
+    id: 1,
+    title: '北欧国家博物馆',
+    category: '品牌形象 / 网页设计',
+    image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=1200',
+    speed: 0.05,
+  },
+  {
+    id: 2,
+    title: '光环建筑事务所',
+    category: '画册排版 / 印刷品',
+    image: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=1200',
+    speed: 0.1,
+  },
+  {
+    id: 3,
+    title: '现代空间艺术展',
+    category: '展览空间设计',
+    image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=1200',
+    speed: 0.08,
+  },
+  {
+    id: 4,
+    title: '综合体数字体验',
+    category: '数字交互体验',
+    image: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&q=80&w=1200',
+    speed: 0.15,
+  }
+];
+
+const CAPABILITIES = [
+  '艺术指导',
+  '品牌形象设计',
+  'UI/UX 界面设计',
+  '字体排版设计',
+  '动态视觉及影像',
+  '展览及导视设计'
+];
+
+const EXPERIENCE = [
+  {
+    year: '2021 — 至今',
+    role: '设计总监',
+    company: '五角设计工作室 (PENTAGRAM)',
+    desc: '负责全球性文化与科技品牌的视觉系统构建，领导跨学科设计团队完成从概念到落地的全流程。'
+  },
+  {
+    year: '2018 — 2021',
+    role: '主创设计师',
+    company: '2X4 纽约工作室',
+    desc: '主导多个国际美术馆及商业地产的导视系统与空间视觉设计，强化品牌在物理空间的感知。'
+  },
+  {
+    year: '2016 — 2018',
+    role: '视觉设计师',
+    company: 'BASE DESIGN',
+    desc: '参与时尚品牌数字端体验设计及各类创意印刷物设计，注重细节与材料的结合。'
+  }
+];
+
+const EDUCATION = [
+  {
+    year: '2014 — 2016',
+    degree: '平面设计 艺术硕士',
+    school: '罗德岛设计学院 (RISD)'
+  },
+  {
+    year: '2010 — 2014',
+    degree: '视觉传达 文学学士',
+    school: '中央美术学院 (CAFA)'
+  }
+];
+
+// --- 自定义 Hook：监听元素是否进入视口用于触发动画 ---
+function useIntersectionObserver(options = {}) {
+  const [isIntersecting, setIsIntersecting] = useState(false);
+  const targetRef = useRef(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setIsIntersecting(true);
+        // 一旦可见就不再监听，实现单次加载动画
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.1, ...options });
+
+    const currentRef = targetRef.current;
+    if (currentRef) {
+      observer.observe(currentRef);
+    }
+
+    return () => {
+      if (currentRef) observer.unobserve(currentRef);
+    };
+  }, [options]);
+
+  return [targetRef, isIntersecting];
+}
+
+// --- 滚动渐显包装组件 ---
+const FadeInUp = ({ children, delay = 0, className = '' }) => {
+  const [ref, isVisible] = useIntersectionObserver();
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-1000 ease-out ${
+        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
+      } ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+};
+
+export default function App() {
+  const [scrollY, setScrollY] = useState(0);
+
+  // 监听全局滚动，用于视差效果
+  useEffect(() => {
+    const handleScroll = () => {
+      // 使用 requestAnimationFrame 优化性能
+      requestAnimationFrame(() => {
+        setScrollY(window.scrollY);
+      });
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  return (
+    <div className="bg-white text-black min-h-screen font-sans selection:bg-black selection:text-white">
+      {/* 全局样式设定，强化国际化粗黑字体感 */}
+      <style dangerouslySetInnerHTML={{__html: `
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap');
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        html { scroll-behavior: smooth; }
+        .clip-text { -webkit-background-clip: text; color: transparent; }
+      `}} />
+
+      {/* 导航栏 */}
+      <nav className="fixed top-0 left-0 w-full p-6 md:p-10 flex justify-between items-center z-50 mix-blend-difference text-white">
+        <div className="text-xl font-bold tracking-widest">是橙品牌策划设计</div>
+        <div className="flex gap-8 text-sm font-medium tracking-widest hidden md:flex">
+          <a href="#work" className="hover:underline underline-offset-4">精选作品</a>
+          <a href="#about" className="hover:underline underline-offset-4">关于我们</a>
+          <a href="#contact" className="hover:underline underline-offset-4">联系合作</a>
+        </div>
+        <button className="md:hidden text-sm tracking-widest font-bold">菜单</button>
+      </nav>
+
+      {/* 首屏：带有视差的大型文字排版 */}
+      <header className="relative h-screen flex flex-col justify-center overflow-hidden px-6 md:px-10">
+        {/* 背景视觉元素（视差位移较快） */}
+        <div 
+          className="absolute top-1/4 right-10 md:right-32 w-64 h-64 bg-black rounded-full mix-blend-overlay opacity-5 blur-3xl pointer-events-none"
+          style={{ transform: `translateY(${scrollY * 0.4}px)` }}
+        />
+        
+        <div className="z-10 mt-20" style={{ transform: `translateY(${scrollY * 0.15}px)` }}>
+          <FadeInUp>
+            <h1 className="text-[14vw] md:text-[12vw] leading-[1.1] font-black tracking-tight ml-[-0.5vw]">
+              品牌 <br/> 策划
+            </h1>
+          </FadeInUp>
+          <FadeInUp delay={200} className="mt-8 md:mt-16 max-w-2xl">
+            <p className="text-xl md:text-3xl font-light leading-snug">
+              我们是一支跨学科的设计团队，以清晰的逻辑与美学构建品牌系统、物理空间与数字体验。
+            </p>
+            <p className="mt-6 text-sm font-medium tracking-widest text-gray-400">
+              立足于上海与纽约。
+            </p>
+          </FadeInUp>
+        </div>
+      </header>
+
+      {/* 作品列表区 (2x4 风格网格) */}
+      <section id="work" className="py-24 px-6 md:px-10 border-t border-black">
+        <div className="flex justify-between items-end mb-16">
+          <h2 className="text-4xl md:text-6xl font-bold tracking-tight">精选作品</h2>
+          <span className="text-sm font-medium tracking-widest hidden md:block">2020 — 2024</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-24">
+          {PROJECTS.map((project, index) => (
+            <div 
+              key={project.id} 
+              className={`group cursor-pointer ${index % 2 === 1 ? 'md:mt-32' : ''}`}
+            >
+              {/* 图片容器：悬停放大，并附带基于滚动的轻微视差 */}
+              <div className="overflow-hidden bg-gray-100 aspect-[4/5] relative">
+                <img 
+                  src={project.image} 
+                  alt={project.title}
+                  className="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
+                  style={{ transform: `translateY(${(scrollY - 800) * project.speed}px) scale(1.1)` }}
+                />
+                {/* 悬停时的遮罩层动效 */}
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-500" />
+              </div>
+              
+              {/* 标题排版 */}
+              <div className="mt-6 border-t border-black pt-4 flex flex-col md:flex-row md:justify-between md:items-start transition-colors duration-300 group-hover:text-gray-500 gap-2">
+                <h3 className="text-2xl md:text-3xl font-bold tracking-tight group-hover:text-black transition-colors">{project.title}</h3>
+                <span className="text-sm font-medium tracking-widest md:text-right max-w-[140px] leading-tight text-gray-600">{project.category}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 详细信息区 (能力、经验、学历) */}
+      <section id="about" className="py-24 border-t border-black bg-black text-white">
+        <div className="px-6 md:px-10">
+          
+          {/* 能力列表 */}
+          <FadeInUp>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-10 border-b border-white/30 pb-16">
+              <div className="md:col-span-4">
+                <h2 className="text-2xl md:text-4xl font-bold tracking-tight sticky top-24">核心能力</h2>
+              </div>
+              <div className="md:col-span-8">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 text-lg md:text-2xl font-light">
+                  {CAPABILITIES.map((cap, i) => (
+                    <li key={i} className="flex items-center gap-4 hover:translate-x-2 transition-transform duration-300 cursor-default">
+                      <span className="w-2 h-2 bg-white rounded-full"></span>
+                      {cap}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </FadeInUp>
+
+          {/* 工作经验 */}
+          <FadeInUp delay={100}>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-10 py-16 border-b border-white/30">
+              <div className="md:col-span-4">
+                <h2 className="text-2xl md:text-4xl font-bold tracking-tight sticky top-24">工作经历</h2>
+              </div>
+              <div className="md:col-span-8">
+                <div className="flex flex-col">
+                  {EXPERIENCE.map((exp, i) => (
+                    <div key={i} className={`group py-8 ${i !== 0 ? 'border-t border-white/20' : 'pt-0'}`}>
+                      <div className="flex flex-col md:flex-row justify-between md:items-baseline gap-2 md:gap-8 mb-4">
+                        <h3 className="text-2xl md:text-4xl font-bold tracking-tight transition-all">{exp.company}</h3>
+                        <span className="text-sm tracking-widest font-mono text-gray-400">{exp.year}</span>
+                      </div>
+                      <div className="text-xl mb-4 font-medium">{exp.role}</div>
+                      <p className="text-gray-400 max-w-2xl font-light leading-relaxed">{exp.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </FadeInUp>
+
+          {/* 教育背景 */}
+          <FadeInUp delay={200}>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pt-16">
+              <div className="md:col-span-4">
+                <h2 className="text-2xl md:text-4xl font-bold tracking-tight sticky top-24">教育背景</h2>
+              </div>
+              <div className="md:col-span-8">
+                <div className="flex flex-col">
+                  {EDUCATION.map((edu, i) => (
+                    <div key={i} className={`py-6 ${i !== 0 ? 'border-t border-white/20' : 'pt-0'}`}>
+                      <div className="flex flex-col md:flex-row justify-between md:items-baseline gap-2">
+                        <h3 className="text-xl md:text-2xl font-bold tracking-tight">{edu.school}</h3>
+                        <span className="text-sm tracking-widest font-mono text-gray-400">{edu.year}</span>
+                      </div>
+                      <div className="text-lg text-gray-300 mt-2 font-light">{edu.degree}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </FadeInUp>
+
+        </div>
+      </section>
+
+      {/* 底部联系区：强烈的黑白对比与大字号排版 */}
+      <footer id="contact" className="h-screen bg-white text-black flex flex-col justify-between px-6 md:px-10 py-10">
+        <div className="flex-1 flex flex-col justify-center items-center text-center">
+          <p className="text-sm md:text-lg font-medium tracking-widest mb-8">准备好开启新项目了吗？</p>
+          
+          {/* 黑白反转按钮交互 */}
+          <a 
+            href="mailto:hello@lindesign.com" 
+            className="group relative inline-block text-[12vw] md:text-[8vw] font-black tracking-tight leading-none"
+          >
+            <span className="relative z-10 transition-colors duration-500 group-hover:text-white px-4">
+              联系我们
+            </span>
+            <div className="absolute inset-0 bg-black scale-y-0 origin-bottom transition-transform duration-500 ease-out group-hover:scale-y-100 z-0"></div>
+          </a>
+        </div>
+
+        <div className="flex flex-col md:flex-row justify-between items-center text-xs font-bold tracking-widest border-t border-black pt-6">
+          <div className="mb-4 md:mb-0">© {new Date().getFullYear()} 是橙品牌策划设计. 保留所有权利.</div>
+          <div className="flex gap-6">
+            <a href="#" className="hover:underline underline-offset-4">小红书</a>
+            <a href="#" className="hover:underline underline-offset-4">领英</a>
+            <a href="#" className="hover:underline underline-offset-4">站酷</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
